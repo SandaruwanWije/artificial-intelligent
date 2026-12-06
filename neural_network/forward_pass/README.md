@@ -11,7 +11,7 @@ Without it every switch is 1.
 | Class | What it holds |
 |-------|---------------|
 | `ForwardPass` | `steps`: one `LayerStep` per layer, and `answer`: the last layer's outputs. `through_layer(layer, is_last)` takes it through one more layer. |
-| `BatchForwardPass` | `passes`: one `ForwardPass` per example of a batch. All of them go through the network one layer at a time, and each layer is shown every example's inputs first (`Layer.see_inputs`). |
+| `BatchForwardPass` | `passes`: one `ForwardPass` per example of a batch. All of them go through the network one layer at a time, and each layer is shown every example's inputs first (`Layer.see_inputs`). `steps_at(layer_number)` gives every example's step at one layer. |
 | `LayerStep` | What the layer got (`inputs`), each neuron's total before the bend (`totals`), what came out (`outputs`), and what each output was multiplied by (`switches`) |
 
 ```python

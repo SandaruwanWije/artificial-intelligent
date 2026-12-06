@@ -8,12 +8,12 @@ from neural_network.arrays import ArrayNetwork, LayerSlopes
 
 
 class TorchNetwork(nn.Module):
-    """Some inputs, a hidden layer of ReLU neurons and one sigmoid answer, built from PyTorch's own layers."""
+    """Some inputs, a hidden layer of ReLU neurons and a sigmoid neuron for each answer, built from PyTorch's own layers."""
 
-    def __init__(self, inputs: int, hidden: int):
+    def __init__(self, inputs: int, hidden: int, answers: int):
         super().__init__()
         self.hidden = nn.Linear(inputs, hidden)
-        self.output = nn.Linear(hidden, 1)
+        self.output = nn.Linear(hidden, answers)
         # PyTorch uses 32 bit numbers unless asked. With 64 bit numbers it matches the arrays digit for digit.
         self.double()
 
@@ -55,6 +55,7 @@ class TorchTrainer:
 
     def __init__(self, network: TorchNetwork, learning_rate: float):
         self.network = network
+        # BCELoss averages over every answer of every example: with two answers each, its loss is half the arrays'.
         self.loss = nn.BCELoss()
         self.optimizer = torch.optim.SGD(network.parameters(), lr=learning_rate)
 

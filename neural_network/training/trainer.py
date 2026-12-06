@@ -54,10 +54,11 @@ class Trainer:
             for n in range(len(layer.neurons)):
                 neuron = layer.neurons[n]
                 neuron_slopes = slopes[layer_number][n]
-                own = self.optimizers[layer_number][n]
+                neuron_optimizers = self.optimizers[layer_number][n]
                 for i in range(len(neuron.weights)):
-                    neuron.weights[i] = own.weights[i].step(neuron.weights[i], neuron_slopes.weights[i])
-                neuron.bias = own.bias.step(neuron.bias, neuron_slopes.bias)
+                    weight_optimizer = neuron_optimizers.weights[i]
+                    neuron.weights[i] = weight_optimizer.step(neuron.weights[i], neuron_slopes.weights[i])
+                neuron.bias = neuron_optimizers.bias.step(neuron.bias, neuron_slopes.bias)
 
     def loss(self, examples: list[tuple[list[float], list[float]]]) -> float:
         """The average loss over the examples."""

@@ -46,7 +46,7 @@ data/
   same numbers every run.
 - **Plain steps, not clever code.** The library is for seeing what happens,
   not for speed. Use `for` loops with an index, `if`, `append`, and `+ - * /`.
-  Give each in between number a name (`total`, `miss`, `at_total`). No list
+  Give each in between number a name (`total`, `miss`, `blame_at_total`). No list
   comprehensions, `sum`, `zip`, `enumerate`, `max`, `**` or one line `if`
   expressions. `math.exp`, `math.log`, `math.sqrt` and `math.tanh` are fine.
   A short comment may say what a step means.
@@ -136,7 +136,7 @@ $\partial L / \partial w$). Under each formula, a `Where:` list defines every
 symbol the tab has not defined yet: what it means in plain words, how to say
 a Greek letter or mark ($\eta$ is eta, $\hat{y}$ is "y hat"), and which code
 name holds it, for example "$\delta_j$ is the blame at the total,
-`at_total`". Keep the math's counting the same as the code's: Python counts
+`blame_at_total`". Keep the math's counting the same as the code's: Python counts
 from 0, so write $\sum_i$ "for every input $i$" rather than $\sum_{i=1}^{n}$.
 
 Plain language: short sentences, everyday words, no idioms, no dashes used

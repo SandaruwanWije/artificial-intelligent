@@ -1,4 +1,4 @@
-"""Shared test pieces: the mango network, the crate of 24 mangoes, and `show`, which prints a test's steps under its name."""
+"""Shared test pieces: the mango network, with one answer and with two, the crates of mangoes, and `show`, which prints a test's steps under its name."""
 
 import math
 import os
@@ -23,9 +23,28 @@ def build_mango_network() -> Network:
     return Network([hidden, output])
 
 
+def build_two_answer_network() -> Network:
+    """The mango network with a second answer: one sigmoid neuron asks "ripe?", the other "sour?"."""
+    network = build_mango_network()
+    hidden, output = network.layers
+    sour = Neuron([0.6, 0.4, -0.3], -0.2, SIGMOID)
+    return Network([hidden, Layer([output.neurons[0], sour])])
+
+
 @pytest.fixture
 def mango_network() -> Network:
     return build_mango_network()
+
+
+@pytest.fixture
+def two_answer_network() -> Network:
+    return build_two_answer_network()
+
+
+@pytest.fixture
+def new_two_answer_network():
+    """A function that builds one more two answer network, for tests that train several from the same start."""
+    return build_two_answer_network
 
 
 @pytest.fixture
@@ -98,6 +117,20 @@ YELLOW_SOFT_RIPE = [
 def labelled_crate() -> list[tuple[list[float], list[float]]]:
     """36 mangoes: how yellow and how soft each one is, and the truth, ripe (1) or not (0). 18 are ripe."""
     return [([yellow, soft], [float(ripe)]) for yellow, soft, ripe in YELLOW_SOFT_RIPE]
+
+
+# A mango is sour while it is still green: less than 0.3 yellow.
+SOUR_BELOW = 0.3
+
+
+@pytest.fixture
+def two_answer_crate() -> list[tuple[list[float], list[float]]]:
+    """The same 36 mangoes, each with two truths: ripe (1) or not (0), and sour (1) or not (0). 12 are sour."""
+    mangoes = []
+    for yellow, soft, ripe in YELLOW_SOFT_RIPE:
+        sour = yellow < SOUR_BELOW
+        mangoes.append(([yellow, soft], [float(ripe), float(sour)]))
+    return mangoes
 
 
 class TimesHe(Initialization):

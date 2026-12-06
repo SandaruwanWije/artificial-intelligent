@@ -20,15 +20,16 @@ def test_the_blame_flows_back_one_layer_at_a_time(mango_network, mango, show):
     hidden, output = mango_network.layers
     blame = BACKPROPAGATION.loss.slope(output_step.outputs[0], truths[0])
     show("at the answer: loss slope", blame)
-    at_total = blame * output.neurons[0].activation.slope(output_step.totals[0])
-    show("back through the sigmoid: x its slope", output.neurons[0].activation.slope(output_step.totals[0]), "->", at_total)
+    blame_at_total = blame * output.neurons[0].activation.slope(output_step.totals[0])
+    show("back through the sigmoid: x its slope", output.neurons[0].activation.slope(output_step.totals[0]), "->",
+         blame_at_total)
     expected = []
     for neuron, weight, z in zip(hidden.neurons, output.neurons[0].weights, hidden_step.totals):
-        shared = at_total * weight
+        shared = blame_at_total * weight
         expected.append(shared * neuron.activation.slope(z))
         show("back along weight", weight, "->", shared, "  x ReLU slope", neuron.activation.slope(z), "->", expected[-1])
     hidden_slopes, output_slopes = BACKPROPAGATION.slopes(mango_network, inputs, truths)
-    assert output_slopes[0].bias == approx(at_total)
+    assert output_slopes[0].bias == approx(blame_at_total)
     assert [neuron.bias for neuron in hidden_slopes] == approx(expected)
 
 

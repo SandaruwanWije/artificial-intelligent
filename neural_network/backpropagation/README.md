@@ -21,11 +21,13 @@ in one sweep backwards.
 1. Run a forward pass and keep every layer's step.
 2. Start at the loss: `loss.slope` says how the loss moves with each answer.
    This is the blame.
-3. For each layer, from the last one back, `back_to_totals` does this:
-   - Multiply the blame by the activation's slope at each neuron's total.
-     That gives the blame at the total.
-   - A weight's slope is the blame at its neuron's total times the input on
-     its wire. A bias's slope is the blame at the total itself.
+3. For each layer, from the last one back, `back_through` makes three moves:
+   - `blame_at_totals`: multiply the blame on each neuron's output by its
+     activation's slope at the neuron's total. That gives the blame at the
+     total.
+   - `neuron_slopes`: a weight's slope is the blame at its neuron's total
+     times the input on its wire. A bias's slope is the blame at the total
+     itself.
    - Share the blame back to the layer before: each input gets the blame at
      every total it feeds, times the weight on that wire. The layer does
      this itself, in `Layer.blame_on_inputs`.

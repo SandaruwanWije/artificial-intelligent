@@ -25,61 +25,81 @@ class Backpropagation:
 
     def slopes(self, network: Network, inputs: list[float], truths: list[float]) -> list[list[NeuronSlopes]]:
         """One list per layer, one NeuronSlopes per neuron, in the same order as the network."""
-        # One example is a batch of one.
-        return self.slopes_for_each(network, [(inputs, truths)])[0]
+        batch_of_one = [(inputs, truths)]
+        return self.slopes_for_each(network, batch_of_one)[0]
 
     def slopes_for_each(self, network: Network,
                         batch: list[tuple[list[float], list[float]]]) -> list[list[list[NeuronSlopes]]]:
         """The slopes for every example of a batch. All of them go forward, then back, one layer at a time."""
         batch_inputs = []
-        for e in range(len(batch)):
-            batch_inputs.append(batch[e][0])
+        for inputs, truths in batch:
+            batch_inputs.append(inputs)
         forward = BatchForwardPass(network, batch_inputs, self.dropout)
-        # The blame starts at the answers: how the loss moves when each answer moves.
-        blames = []
-        all_slopes = []
+        blame_on_outputs = self.blame_on_answers(forward, batch)
+        slopes = []
         for e in range(len(batch)):
-            answer = forward.passes[e].answer
-            truths = batch[e][1]
-            blame = []
-            for i in range(len(truths)):
-                blame.append(self.loss.slope(answer[i], truths[i]))
-            blames.append(blame)
-            all_slopes.append([])
-        # Then it walks back, from the last layer to the first.
+            slopes.append([])
         layer_number = len(network.layers) - 1
         while layer_number >= 0:
             layer = network.layers[layer_number]
-            layer_inputs = []
-            at_totals = []
+            steps = forward.steps_at(layer_number)
+            layer_slopes, blame_on_inputs = self.back_through(layer, steps, blame_on_outputs)
             for e in range(len(batch)):
-                step = forward.passes[e].steps[layer_number]
-                layer_slopes, blame_at_totals = self.back_to_totals(layer, step, blames[e])
-                all_slopes[e].insert(0, layer_slopes)
-                layer_inputs.append(step.inputs)
-                at_totals.append(blame_at_totals)
-            # The layer may look at every example's blame. Then it shares each example's blame back to its inputs.
-            layer.see_blame(layer_inputs, at_totals)
-            for e in range(len(batch)):
-                blames[e] = layer.blame_on_inputs(layer_inputs[e], at_totals[e])
+                slopes[e].insert(0, layer_slopes[e])
+            # This layer's inputs are the outputs of the layer before it.
+            blame_on_outputs = blame_on_inputs
             layer_number = layer_number - 1
-        return all_slopes
+        return slopes
 
-    def back_to_totals(self, layer: Layer, step: LayerStep,
-                       blame: list[float]) -> tuple[list[NeuronSlopes], list[float]]:
-        """Takes the blame on a layer's outputs. Returns its neurons' slopes and the blame at their totals."""
-        neuron_slopes = []
+    def blame_on_answers(self, forward: BatchForwardPass,
+                         batch: list[tuple[list[float], list[float]]]) -> list[list[float]]:
+        """Where the blame starts. For each example: how the loss moves when each of its answers moves."""
+        blame_on_answers = []
+        for e in range(len(batch)):
+            answers = forward.passes[e].answer
+            inputs, truths = batch[e]
+            blame = []
+            for i in range(len(truths)):
+                blame.append(self.loss.slope(answers[i], truths[i]))
+            blame_on_answers.append(blame)
+        return blame_on_answers
+
+    def back_through(self, layer: Layer, steps: list[LayerStep],
+                     blame_on_outputs: list[list[float]]) -> tuple[list[list[NeuronSlopes]], list[list[float]]]:
+        """One layer back, for every example. Returns the layer's slopes and the blame on its inputs."""
+        layer_slopes = []
+        batch_inputs = []
+        batch_blame_at_totals = []
+        for e in range(len(steps)):
+            blame_at_totals = self.blame_at_totals(layer, steps[e], blame_on_outputs[e])
+            layer_slopes.append(self.neuron_slopes(layer, steps[e], blame_at_totals))
+            batch_inputs.append(steps[e].inputs)
+            batch_blame_at_totals.append(blame_at_totals)
+        # The layer may look at every example's blame before any of it goes back to the inputs.
+        layer.see_blame(batch_inputs, batch_blame_at_totals)
+        blame_on_inputs = []
+        for e in range(len(steps)):
+            blame_on_inputs.append(layer.blame_on_inputs(batch_inputs[e], batch_blame_at_totals[e]))
+        return layer_slopes, blame_on_inputs
+
+    def blame_at_totals(self, layer: Layer, step: LayerStep, blame_on_outputs: list[float]) -> list[float]:
+        """Takes the blame on each neuron's output back through its activation, to its total."""
         blame_at_totals = []
         for n in range(len(layer.neurons)):
-            neuron = layer.neurons[n]
-            # Back through the switch and the bend. A neuron that dropout switched off passes no blame back.
-            through_switch = blame[n] * step.switches[n]
-            at_total = through_switch * neuron.activation.slope(step.totals[n])
-            blame_at_totals.append(at_total)
-            # A weight's slope is the blame at the total times the input it multiplied.
+            # A neuron that dropout switched off passes no blame back.
+            through_switch = blame_on_outputs[n] * step.switches[n]
+            activation_slope = layer.neurons[n].activation.slope(step.totals[n])
+            blame_at_totals.append(through_switch * activation_slope)
+        return blame_at_totals
+
+    def neuron_slopes(self, layer: Layer, step: LayerStep, blame_at_totals: list[float]) -> list[NeuronSlopes]:
+        """A weight's slope is the blame at its neuron's total times its input. A bias's slope is that blame."""
+        neuron_slopes = []
+        for n in range(len(layer.neurons)):
+            blame_at_total = blame_at_totals[n]
             weight_slopes = []
-            for x in layer.inputs_of(n, step.inputs):
-                weight_slopes.append(at_total * x)
-            # The bias is added straight to the total, so its slope is the blame at the total.
-            neuron_slopes.append(NeuronSlopes(weight_slopes, at_total))
-        return neuron_slopes, blame_at_totals
+            for weight_input in layer.inputs_of(n, step.inputs):
+                weight_slopes.append(blame_at_total * weight_input)
+            bias_slope = blame_at_total
+            neuron_slopes.append(NeuronSlopes(weight_slopes, bias_slope))
+        return neuron_slopes

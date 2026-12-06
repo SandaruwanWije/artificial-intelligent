@@ -12,13 +12,13 @@ from neural_network.arrays import ArrayNetwork
 
 
 class KerasNetwork:
-    """Some inputs, a hidden layer of ReLU neurons and one sigmoid answer, as a Keras model."""
+    """Some inputs, a hidden layer of ReLU neurons and a sigmoid neuron for each answer, as a Keras model."""
 
-    def __init__(self, inputs: int, hidden: int, learning_rate: float):
+    def __init__(self, inputs: int, hidden: int, answers: int, learning_rate: float):
         self.model = keras.Sequential([
             keras.Input(shape=(inputs,)),
             keras.layers.Dense(hidden, activation="relu"),
-            keras.layers.Dense(1, activation="sigmoid"),
+            keras.layers.Dense(answers, activation="sigmoid"),
         ])
         optimizer = keras.optimizers.SGD(learning_rate)
         self.model.compile(optimizer=optimizer, loss="binary_crossentropy")

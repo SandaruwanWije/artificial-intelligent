@@ -71,3 +71,10 @@ class BatchForwardPass:
             layer.see_inputs(arriving)
             for e in range(len(self.passes)):
                 self.passes[e].through_layer(layer, layer_number == last)
+
+    def steps_at(self, layer_number: int) -> list[LayerStep]:
+        """Every example's step at one layer."""
+        steps = []
+        for e in range(len(self.passes)):
+            steps.append(self.passes[e].steps[layer_number])
+        return steps

@@ -21,14 +21,15 @@ class Layer:
 
     def blame_on_inputs(self, inputs: list[float], blame_at_totals: list[float]) -> list[float]:
         """Takes the blame at each neuron's total. Returns the blame on each of the layer's inputs."""
-        blame = []
+        blame_on_inputs = []
         for i in range(len(inputs)):
             # Each input gets blame back along every weight it went through.
-            shared = 0.0
+            blame_on_input = 0.0
             for n in range(len(self.neurons)):
-                shared = shared + blame_at_totals[n] * self.neurons[n].weights[i]
-            blame.append(shared)
-        return blame
+                weight_it_went_through = self.neurons[n].weights[i]
+                blame_on_input = blame_on_input + blame_at_totals[n] * weight_it_went_through
+            blame_on_inputs.append(blame_on_input)
+        return blame_on_inputs
 
     def see_inputs(self, batch_inputs: list[list[float]]) -> None:
         """Shown every example's inputs before any example goes through. A plain layer has no use for them."""

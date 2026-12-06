@@ -21,16 +21,16 @@ the plain library's numbers.
 | `ArrayBackpropagation(loss)` | `slopes(network, inputs, truths)` gives one `LayerSlopes` per layer. Each slope is the average over the examples |
 | `ArrayTrainer(network, backpropagation, gradient_descent)` | `step`, `loss`, and `train(inputs, truths, epochs)`, with every example in each step |
 
-The shapes are the thing to follow. With 36 examples, 2 inputs and 3 hidden
-neurons:
+The shapes are the thing to follow. With 36 examples, 2 inputs, 3 hidden
+neurons and 2 answers:
 
 | Array | Shape |
 |-------|-------|
 | `inputs` | (36, 2) |
 | hidden `weights` | (2, 3) |
 | hidden `totals`, `inputs @ weights + biases` | (36, 3) |
-| output `weights` | (3, 1) |
-| the answers | (36, 1) |
+| output `weights` | (3, 2) |
+| the answers | (36, 2) |
 | hidden weight slopes, `inputs.T @ at_totals` | (2, 3), like the weights they move |
 
 ```python
@@ -38,16 +38,16 @@ from neural_network.arrays import (ARRAY_RELU, ARRAY_SIGMOID, ArrayBackpropagati
                                    ArrayLayer, ArrayNetwork, ArrayTrainer, ExampleArrays)
 from neural_network.gradient_descent import GradientDescent
 
-hidden, output = network.layers                      # a plain Network: 2 inputs, 3 ReLU, 1 sigmoid
+hidden, output = network.layers                      # a plain Network: 2 inputs, 3 ReLU, 2 sigmoid
 arrays = ArrayNetwork([ArrayLayer(hidden, ARRAY_RELU), ArrayLayer(output, ARRAY_SIGMOID)])
-mangoes = ExampleArrays(examples)                    # inputs (36, 2), truths (36, 1)
+mangoes = ExampleArrays(examples)                    # inputs (36, 2), truths (36, 2)
 
 trainer = ArrayTrainer(arrays, ArrayBackpropagation(ArrayCrossEntropy()), GradientDescent(learning_rate=0.5))
-losses = trainer.train(mangoes.inputs, mangoes.truths, epochs=200)   # 0.6966 down to 0.3323
+losses = trainer.train(mangoes.inputs, mangoes.truths, epochs=200)   # 1.4861 down to 0.3875
 ```
 
-On one laptop, those 200 epochs take about 84 ms with the plain `Trainer` and
-about 9 ms with the arrays. With 2,000 examples and 64 hidden neurons, one
+On one laptop, those 200 epochs take about 110 ms with the plain `Trainer` and
+about 10 ms with the arrays. With 2,000 examples and 64 hidden neurons, one
 epoch takes about 380 ms with loops and 3.3 ms with arrays.
 
 This idea needs a package. NumPy is in the `arrays` dependency
@@ -76,6 +76,6 @@ tests/test_arrays.py::test_one_step_gives_all_three_totals_for_four_mangoes PASS
       mango [0.38, 0.41]   totals [0.24, 0.283, 0.277]   outputs [0.24, 0.283, 0.277]
 
 tests/test_arrays.py::test_training_ends_on_the_plain_trainers_numbers PASSED
-      loss after 200 epochs: arrays 0.3323   plain 0.3323
-      first neuron's weights: arrays [2.3638, 2.2151]   plain [2.3638, 2.2151]
+      loss after 200 epochs: arrays 0.3875   plain 0.3875
+      first neuron's weights: arrays [3.2905, 1.7503]   plain [3.2905, 1.7503]
 ```
