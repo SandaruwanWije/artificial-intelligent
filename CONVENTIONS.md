@@ -2,7 +2,8 @@
 
 The repo is one small neural network library. Each new article adds the piece
 it teaches. Nothing else goes in: no pictures, no printed reports, no programs
-to run. The tests are how you see a piece work.
+to run. The tests are how you see a piece work. The one exception is the
+program of a hands on idea, described under "A program to run" below.
 
 ## Layout
 
@@ -13,6 +14,9 @@ neural_network/
                     from neural_network.<idea> import <Class>
     <idea>.py       the classes
     README.md       what the idea is, its classes, a short example, its test file
+    main.py         only in a hands on idea: the program that trains and runs
+    report.py       only beside a main.py: its printing
+    data/           only beside a main.py: the small examples it learns from
 tests/
   conftest.py       shared test networks and examples (the mango network, the crates)
   test_<idea>.py    one file per idea, using the real pieces together
@@ -91,7 +95,53 @@ made instances (`ARRAY_RELU`, `ARRAY_SIGMOID`, `ARRAY_NO_BEND`).
   `data/`, which git ignores. Tests that need them are skipped until the file
   is there, and every other test builds its own small examples. A file under
   `tools/` may run the library for a few minutes and write numbers for the
-  blog. The library itself still holds no program to run.
+  blog. Apart from the `main.py` of a hands on idea, the library holds no program to run.
+
+## A program to run
+
+An idea that builds a whole network (`arrays`, `libraries` and `digits` so far) also holds
+one program, so the network can be trained, looked at and used without
+writing a test.
+
+- **`main.py` is the program.** It reads the data, builds the network from the
+  idea's classes, trains it, saves it, and answers. It has two commands,
+  `train` and `run`, and with no command it does both. A network too large to
+  read from one worked example gets a third, `show` (the digit reader). Run it
+  with `uv run python -m neural_network.<idea>.main`.
+- **`data/` sits beside it** and holds the small examples as a file anyone can
+  open and add to (`mangoes.csv`). What a run leaves there (`trained*`) is
+  ignored by git. Large real data still stays out of the repo: the digit
+  reader's program reads the MNIST file from the top `data/` folder.
+- **`report.py` holds the printing**, as a class, so `main.py` reads as the
+  steps themselves. A later program prints with the `AnswersReport` of `arrays`,
+  or its `NetworkReport` when the network is held as arrays and is small enough to work out line by line. The digit reader has its own
+  `DigitReport`: it holds 50,890 numbers, so it draws a neuron or a picture.
+- **`SavedNetwork` in `arrays/saved.py` keeps a trained array network in a
+  file** and reads it back. Every program that trains arrays saves with it.
+- **An idea with two tools has one `main.py`, and its first word picks the
+  tool** (`main torch train`, `main keras run 0.9 0.8`). What differs between
+  the tools sits in `programs.py`, as subclasses of one base class
+  (`LibraryProgram`: `train`, `loss`, `answers`, `save`, `load`).
+- **What it prints is for a beginner to read, not a log.** Each command starts
+  with its name in capitals (`TRAIN`, `SHOW`, `RUN`) and a sentence that says
+  what is about to happen. `train` first lists its settings, one on each line:
+  how many examples, the batch size, the batches in an epoch, the epochs and
+  the learning rate. The mango programs train in 6 batches of 6, in the crate's order, so every library takes the same steps. Then it prints a table, one line at a time, with a bar that shrinks as the network learns, and waits
+  `PAUSE` seconds (1) after each line so the fall can be watched. A small
+  network is not printed on its own: `run` works one example through every
+  neuron's sum with its numbers in place
+  (`neuron 1 = 5.48 x 0.90 + 2.66 x 0.80 - 2.45 = 4.60   ReLU -> 4.60`). A large one is shown as the path an example takes through it, top to
+  bottom, with the numbers each layer holds, and one neuron or one picture is
+  drawn in a frame. `show` prints
+  the trained network only, not the one before training. `run` on many
+  examples gives the score and a table of only the wrong answers, or, when
+  there are thousands, a line for each kind of answer (each digit) and where to look next. Plain characters only, so
+  it prints the same in every terminal.
+- This is the only place for loose functions and for printing. The program
+  uses the idea's classes and adds no second version of any piece. Its numbers
+  are the numbers of the tests.
+- `tests/test_<idea>_program.py` checks the data file against the shared
+  examples, and that the program trains, saves and reads back the same network.
 
 ## The code stands on its own
 

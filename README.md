@@ -16,6 +16,26 @@ ideas are then skipped.
 that is not part of the repo. [neural_network/digits](neural_network/digits)
 says how to fetch it. Until it is there, the tests that need it are skipped.
 
+## Run a network
+
+`arrays`, `libraries` and `digits` each come with a program. The first two
+train the mango network, print every weight and bias, and answer for a mango
+you describe. The third trains the digit reader and reads a test picture:
+
+```bash
+uv sync
+uv run python -m neural_network.arrays.main
+uv run python -m neural_network.arrays.main run 0.9 0.8
+uv run python -m neural_network.libraries.main torch
+uv run python -m neural_network.libraries.main keras run 0.9 0.8
+uv run python -m neural_network.digits.main
+uv run python -m neural_network.digits.main run 9
+```
+
+[neural_network/arrays](neural_network/arrays),
+[neural_network/libraries](neural_network/libraries) and
+[neural_network/digits](neural_network/digits) show what they print.
+
 ## Run the tests
 
 You need [uv](https://docs.astral.sh/uv/). From this folder:

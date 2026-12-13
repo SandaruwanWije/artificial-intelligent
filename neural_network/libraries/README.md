@@ -59,11 +59,90 @@ libraries`, and this idea's tests are skipped. Keras does its sums with another
 library underneath, and `keras_network.py` picks PyTorch for that.
 
 `tests/test_libraries.py` checks the answers, the slopes and 200 epochs of
-training against the arrays.
+training against the arrays. `tests/test_libraries_program.py` checks the data
+file and the program, with both libraries.
 
 Uses: `arrays`.
 
 Article: [Same network in PyTorch and Keras](https://byteblueprints.com/artificial-intelligence/ann/20_pytorch_ann/).
+
+## Run it
+
+This idea comes with a program, `main.py`, and its data, `data/mangoes.csv`:
+the same 36 mangoes, one on each line. The first word picks the library,
+`torch` or `keras`. From the top folder of the repo:
+
+```bash
+uv run python -m neural_network.libraries.main                      # everything, with PyTorch and then Keras
+uv run python -m neural_network.libraries.main torch                # train, then run
+uv run python -m neural_network.libraries.main torch train          # learn from the crate and save the network
+uv run python -m neural_network.libraries.main keras run            # every mango of the crate, checked against the truth
+uv run python -m neural_network.libraries.main keras run 0.9 0.8    # one mango of your own: how yellow, how soft
+```
+
+The program cuts the crate into 6 batches of 6 mangoes and takes a step after each batch, so an epoch is 6 steps. These are the batches of the `arrays` program, in the same order,
+so both libraries end on its answers. The loss is half the arrays' loss on
+every line, because these libraries average over both answers of a mango:
+
+```text
+TRAIN with PyTorch
+
+  mangoes                 36
+  batch size               6
+  batches per epoch        6   (so 6 steps in each epoch)
+  epochs                 200
+  learning rate          1.0
+
+  epoch   loss                            ripe? right    sour? right
+      0   0.7431  ####################       19 of 36        6 of 36
+     25   0.2259  ######                     29 of 36       36 of 36
+     50   0.1955  #####                      31 of 36       36 of 36
+     75   0.1791  #####                      31 of 36       36 of 36
+    100   0.1751  #####                      31 of 36       36 of 36
+    125   0.1731  #####                      31 of 36       36 of 36
+    150   0.1652  ####                       30 of 36       36 of 36
+    175   0.1547  ####                       30 of 36       36 of 36
+    200   0.1469  ####                       31 of 36       36 of 36
+
+  Saved in neural_network/libraries/data/trained_torch.pt
+```
+
+The table fills in one line each second. The training itself takes a blink, and the wait is there so you can watch the loss fall. Set `PAUSE` to 0 at the top of `main.py` to turn it off. The bar is the loss, and it shrinks as the network learns. The network is saved the way that library saves one: PyTorch writes `data/trained_torch.pt`, and Keras writes `data/trained_keras.weights.h5`.
+
+`run 0.9 0.8` asks the trained network about one mango. The library does the sums itself, so only the answers are printed:
+
+```text
+RUN  One mango goes through the network Keras trained: yellow 0.90, soft 0.80
+
+  ripe?  yes  (1.00)
+  sour?  no   (0.00)
+```
+
+`run` with no numbers sends every mango of the crate through, checks both answers against the truth, and lists only the wrong ones:
+
+```text
+RUN  Each of the 36 mangoes in the crate goes through the network PyTorch trained.
+     Its two answers are checked against the truth in data/mangoes.csv.
+
+  question       right   wrong
+  ripe?       31 of 36       5
+  sour?       36 of 36       0
+
+  Every wrong answer. An answer is a number from 0 to 1: above 0.50 the network says yes.
+
+  mango   yellow     soft   question  it said     truth
+      9     0.40     0.58   ripe?     no  (0.24)  yes
+     15     0.42     0.63   ripe?     no  (0.45)  yes
+     21     0.26     0.66   ripe?     no  (0.14)  yes
+     28     0.24     0.77   ripe?     no  (0.34)  yes
+     34     0.15     0.90   ripe?     no  (0.46)  yes
+```
+
+`programs.py` holds what differs between the two libraries: `TorchProgram`
+and `KerasProgram`, each with `train`, `loss`, `answers`, `save` and `load`.
+PyTorch gets its batches from a loop around `TorchTrainer.step`. Keras cuts
+them itself, inside `fit`. `main.py` is the same steps for both. The printing
+is the `AnswersReport` of `arrays`.
 
 ## See it work
 

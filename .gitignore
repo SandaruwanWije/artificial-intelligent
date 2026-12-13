@@ -11,4 +11,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-data/
+# The MNIST pictures, fetched once
+/data/
+# What a run of a main.py leaves behind
+neural_network/*/data/trained*

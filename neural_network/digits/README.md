@@ -32,9 +32,210 @@ The shapes, with 64 hidden neurons and a batch of 32 pictures:
 | the scores, and the chances | (32, 10) |
 | numbers to learn | 784 × 64 + 64 + 64 × 10 + 10 = 50,890 |
 
+## Run it
+
+This idea comes with a program, `main.py`. From the top folder of the repo:
+
+```bash
+uv run python -m neural_network.digits.main            # train, then show, then run
+uv run python -m neural_network.digits.main train      # learn from the 50,000 training pictures and save the reader
+uv run python -m neural_network.digits.main show       # the saved reader from top to bottom, and the numbers each layer holds
+uv run python -m neural_network.digits.main show 12    # hidden neuron 12 of 64: its 784 weights, drawn like a picture
+uv run python -m neural_network.digits.main run        # the 10,000 test pictures, checked against the truth, digit by digit
+uv run python -m neural_network.digits.main run 9      # test picture 9 of 10,000, and the chance it gives each digit
+```
+
+`train` fetches the pictures the first time (see below). Then it says what it
+will do, and prints one line for each epoch:
+
+```text
+TRAIN
+
+  pictures            50,000
+  batch size              32
+  batches per epoch    1,563   (so 1,563 steps in each epoch)
+  epochs                  10
+  learning rate          0.1
+
+  After each epoch the reader is tested on 10,000 pictures that it never trains on.
+
+  epoch   loss     read right   read wrong   (each # is 25 pictures read wrong)
+      0   2.3911         8.7%        9,135   ##############################...
+      1   0.2100        94.2%          578   #######################
+      2   0.1452        95.8%          423   #################
+      3   0.1099        96.7%          328   #############
+      4   0.0896        97.0%          302   ############
+      5   0.0734        97.2%          285   ###########
+      6   0.0789        96.8%          315   #############
+      7   0.0564        97.4%          263   ###########
+      8   0.0540        97.3%          265   ###########
+      9   0.0452        97.4%          261   ##########
+     10   0.0394        97.4%          257   ##########
+
+  Saved in neural_network/digits/data/trained.npz
+```
+
+A batch is 32 pictures, so one epoch is 1,563 batches and 1,563 steps. The table fills in one line each second. An epoch takes about a second, and the wait is there so you can watch the loss fall. Set `PAUSE` to 0 at the top of `main.py` to turn it off. Each `#` is 25 pictures still read wrong, so the bar shrinks as the reader learns. The reader is saved in `data/trained.npz`, beside the program.
+
+`show` follows a picture through the trained reader, from top to bottom:
+
+```text
+SHOW  The trained reader. A picture goes in at the top, and a digit comes out at the bottom.
+
+  a picture      28 x 28 = 784 pixels, each from 0 (paper) to 1 (ink)
+      |
+  layer 1        64 neurons. Each one reads all 784 pixels.
+      |          64 x 784 weights + 64 biases = 50,240 numbers
+  layer 2        10 neurons, one for each digit. Each one reads the 64 outputs of layer 1.
+      |          10 x 64 weights + 10 biases = 650 numbers
+  10 chances     one for each digit, and together they add up to 1
+      |
+  the answer     the digit with the largest chance
+
+  50,890 numbers in all, and training set every one of them.
+  To look inside one neuron of layer 1:  show 12
+```
+
+`show 12` looks inside one neuron of layer 1, from 1 to 64. Its 784 weights are drawn like the picture it reads. Neuron 12 likes ink just left of the middle. When it is on, it speaks for 7 and against 9:
+
+```text
+SHOW  Hidden neuron 12 of 64 in the trained reader
+
+  It holds one weight for each of the 784 pixels. Here they are, laid out like the picture it reads:
+    #  ink here pushes the neuron on
+    -  ink here pushes it off
+       blank: ink here hardly matters
+
+    +--------------------------------------------------------+
+    |                                              --        |
+    |                                          ##            |
+    |                                                        |
+    |                                                        |
+    |      ##        ##    ##        --                      |
+    |                ##      --      ##  --                  |
+    |            ########      ----    ----                  |
+    |              ##    ####      --            ##  --      |
+    |        ##    ##                    --                  |
+    |                              --                        |
+    |        ----            --                              |
+    |        ------      ------  ##    --      ##            |
+    |--      ----------------    ##                          |
+    |        ----------------  ####  ##      ##              |
+    |        --  --------  ######                            |
+    |              --    ########        ##    ####          |
+    |              ##  ##########        ########    ##      |
+    |          ##      ##########        ##      ##          |
+    |              ############      --                      |
+    |                ##########              --              |
+    |                ##                          --          |
+    |              ##  --                ----                |
+    |                      ####        ----                  |
+    |                                    --                  |
+    |                                    --------    --      |
+    |            --            ------    --  --  --          |
+    |  ##    ##                ----                          |
+    |                                                        |
+    +--------------------------------------------------------+
+
+  When it is on, it raises or lowers the score of each digit:
+    0  -0.38  ----
+    1  +0.18  ++
+    2  +0.37  ++++
+    3  +0.15  ++
+    4  -0.02
+    5  -0.12  -
+    6  +0.22  ++
+    7  +0.90  +++++++++
+    8  +0.13  +
+    9  -1.51  ---------------
+
+  So it speaks most for 7 and most against 9.
+```
+
+`run` sends the 10,000 test pictures through, which the training never saw, and checks each digit on its own:
+
+```text
+RUN  Each of the 10,000 test pictures goes through the trained reader.
+     It never saw them in training. What it reads is checked against the digit each one shows.
+
+  read right    9,774 of 10,000   97.7%
+  read wrong      226
+
+  digit   pictures   read right            most often taken for
+      0        980      973    99.3%      8   (4 times)
+      1      1,135    1,128    99.4%      2   (3 times)
+      2      1,032    1,009    97.8%      3   (5 times)
+      3      1,010      992    98.2%      2   (5 times)
+      4        982      971    98.9%      9   (7 times)
+      5        892      867    97.2%      3   (11 times)
+      6        958      932    97.3%      0   (7 times)
+      7      1,028      994    96.7%      9   (12 times)
+      8        974      929    95.4%      3   (14 times)
+      9      1,009      979    97.0%      3   (8 times)
+
+  The mix up that happened most: the digit 8 read as 3, 14 times.
+  The first pictures it read wrong: 9, 105, 150, 242, 248, 260. To look at one:  run 9
+```
+
+`run 9` draws one test picture, from 1 to 10,000, with the chance the reader gives each digit. Picture 9 is the first one it reads wrong:
+
+```text
+RUN  Test picture 9 of 10,000 goes through the trained reader.
+
+    +--------------------------------------------------------+
+    |                                                        |
+    |                                                        |
+    |                                                        |
+    |                                                        |
+    |                                    ......  ++....      |
+    |                              ..++**######**######      |
+    |                        ..++######################      |
+    |                        ..##############**********      |
+    |                  ++..  ..######**++..                  |
+    |                **##..    ..                            |
+    |              **##++                                    |
+    |            ++####                                      |
+    |          ..##**                                        |
+    |          ++##**                                        |
+    |          ######++..                                    |
+    |          ##########++..++........                      |
+    |          ++########################**                  |
+    |            ..****####################++                |
+    |                  ....**##############**                |
+    |                      ++####++..**####**                |
+    |                      ..######**######++                |
+    |                        **##########**                  |
+    |                          **####**++                    |
+    |                            ..++                        |
+    |                                                        |
+    |                                                        |
+    |                                                        |
+    |                                                        |
+    +--------------------------------------------------------+
+
+  The chance the reader gives each digit:
+    0   0.00
+    1   0.00
+    2   0.00
+    3   0.00
+    4   0.00
+    5   0.06  ##
+    6   0.79  ########################
+    7   0.00
+    8   0.14  ####
+    9   0.00
+
+  The largest chance is for 6, so the reader says 6. The picture shows a 5. Wrong.
+```
+
+`report.py` holds the printing, and `drawing.py` the two drawings: a picture,
+and a neuron's weights. The reader is saved and read back with the
+`SavedNetwork` of `arrays`.
+
 ## Get the pictures
 
-The file is not part of the repo. Fetch it once, about 11 MB, into `data/`:
+The file is not part of the repo. The program fetches it the first time it
+runs. To fetch it yourself, once, about 11 MB, into `data/`:
 
 ```bash
 uv run python -c "from neural_network.digits import MnistFile; MnistFile('data/mnist.npz').download()"
